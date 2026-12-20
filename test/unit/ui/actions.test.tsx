@@ -43,6 +43,29 @@ async function openImplementationTaskEditor(inputArtifacts: Artifact[] = []) {
 
 describe('team command workflows', () => {
 
+  it('shows the newest journal events first and loads older events below them', async () => {
+    const snapshot = makeSnapshot();
+    const base = snapshot.events.items[0]!;
+    const newest = { ...base, id: 'newest', sequence: 3, summaryPreview: 'Newest event' };
+    const middle = { ...base, id: 'middle', sequence: 2, summaryPreview: 'Middle event' };
+    const oldest = { ...base, id: 'oldest', sequence: 1, summaryPreview: 'Oldest event' };
+    snapshot.events = { items: [newest, middle], total: 3, nextCursor: 'older-events' };
+    snapshot.counts.events = 3;
+    const page = vi.fn(async (input: PanelPageRequest): Promise<PanelPageResult> => {
+      if (input.resource === 'events' && input.cursor === 'older-events' && input.eventOrder === 'newest') return { resource: 'events', version: input.version, items: [oldest], total: 3, nextCursor: null };
+      throw new Error('Unexpected page request');
+    });
+    renderPanel({ snapshot, page });
+    const journal = await screen.findByRole('region', { name: 'Журнал команды' });
+    await waitFor(() => expect(journal.textContent).toContain('Newest event'));
+    fireEvent.click(within(journal).getByRole('button', { name: 'Загрузить ещё события' }));
+    await waitFor(() => expect(journal.textContent).toContain('Oldest event'));
+    const items = within(journal).getAllByRole('listitem');
+    expect(items.map(item => item.textContent)).toEqual([
+      expect.stringContaining('Newest event'), expect.stringContaining('Middle event'), expect.stringContaining('Oldest event'),
+    ]);
+  });
+
   it('loads an answered decision response only when requested', async () => {
     const snapshot = makeSnapshot();
     const decision: DecisionSummary = { id: 'answered', taskId: null, memberId: 'diagnostician', status: 'answered', questionPreview: 'Choose a path', hasDetails: true, createdAt: NOW, answeredAt: NOW + 1000 };

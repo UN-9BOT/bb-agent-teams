@@ -407,7 +407,7 @@ async function loadMoreSnapshotEvents(
     ? { ...value, eventsLoading: true, eventsError: null }
     : value);
   try {
-    const page = eventPageFrom(await client.page({ teamId: request.teamId, version: request.version, resource: 'events', cursor: request.cursor }));
+    const page = eventPageFrom(await client.page({ teamId: request.teamId, version: request.version, resource: 'events', eventOrder: 'newest', cursor: request.cursor }));
     if (!isCurrentEventRequest(request, sequence, session)) return;
     if (!eventPageMatchesSnapshot(page, request, session.snapshot)) {
       refreshStaleEventSnapshot(request.teamId, setStale, refresh);

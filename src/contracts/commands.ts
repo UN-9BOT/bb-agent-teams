@@ -6,7 +6,7 @@ export interface MemberDraft { name:string; role:string; instructions:string; pr
 export interface CommandInputs {
  'team.create':{requestKey:string;name:string;projectId:string;originThreadId:string;environmentId:string;limits?:Partial<Team['limits']>;notifications?:Team['notifications']};
  'team.list':{projectId:string;archived?:boolean;cursor?:string;limit?:number};
- 'team.get':{teamId:string};
+ 'team.get':{teamId:string;eventOrder?:'newest'};
  'team.page':PanelPageRequest;
  'team.start':Mutation; 'team.pause':Mutation; 'team.resume':Mutation; 'team.stop':Mutation; 'team.complete':Mutation; 'team.archive':Mutation;
  'member.add':Mutation & MemberDraft;
@@ -28,7 +28,8 @@ export type CommandName = keyof CommandInputs;
 export interface PanelPageBase { teamId:string; version:PanelVersion; cursor?:string; }
 export interface PanelListPageBase extends PanelPageBase { limit?:number; }
 export type PanelPageRequest =
-  | (PanelListPageBase & { resource:'tasks'|'members'|'dependencies'|'gates'|'decisions'|'events'|'rounds' })
+  | (PanelListPageBase & { resource:'tasks'|'members'|'dependencies'|'gates'|'decisions'|'rounds' })
+  | (PanelListPageBase & { resource:'events'; eventOrder?:'newest' })
   | (PanelListPageBase & { resource:'outbox'; taskId?:string })
   | (PanelListPageBase & { resource:'attempts'; taskId:string })
   | (PanelListPageBase & { resource:'taskDetail'; taskId:string; field:'acceptance'|'dependencies'|'inputArtifacts'|'waitReasonRelatedIds'|'resultEvidence'|'resultChecks'|'resultFindings' })

@@ -25,7 +25,7 @@ describe('PanelClient RPC adapter', () => {
     await expect(harness.client.list({projectId:'project'})).resolves.toEqual(page);
     expect(harness.call).toHaveBeenCalledWith('command',{type:'team.list',input:{projectId:'project'}});
     await expect(harness.client.snapshot('team')).resolves.toEqual(page);
-    expect(harness.call).toHaveBeenLastCalledWith('command',{type:'team.get',input:{teamId:'team'}});
+    expect(harness.call).toHaveBeenLastCalledWith('command',{type:'team.get',input:{teamId:'team',eventOrder:'newest'}});
   });
 
   it('loads typed versioned task details through the canonical command',async()=>{

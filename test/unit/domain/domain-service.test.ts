@@ -119,6 +119,20 @@ async function settleNoTurnCancellation(source:'local_pending'|'host_verified_ab
 }
 
  describe('domain command service U01',()=>{
+  it('pages the newest journal events first without changing the existing ascending API',async()=>{
+    const initial=scenario();const team=initial.teams[0]!;
+    initial.events=Array.from({length:25},(_,index)=>({id:'journal-'+(index+1),sequence:index+1,teamId:team.id,subjectId:team.id,memberId:null,type:'journal',summary:'Event '+(index+1),createdAt:NOW+index}));initial.sequence=25;
+    const h=harness(initial);
+    const snapshot=await h.execute('team.get',{teamId:team.id,eventOrder:'newest'} as never) as PanelSnapshot;
+    expect(snapshot.events.items.map(event=>event.sequence)).toEqual([25,24,23,22,21,20,19,18,17,16]);
+    const page=await h.execute('team.page',{teamId:team.id,version:snapshot.version,resource:'events',eventOrder:'newest',cursor:snapshot.events.nextCursor,limit:10} as never) as Extract<PanelPageResult,{resource:'events'}>;
+    expect(page.items.map(event=>event.sequence)).toEqual([15,14,13,12,11,10,9,8,7,6]);
+    const last=await h.execute('team.page',{teamId:team.id,version:snapshot.version,resource:'events',eventOrder:'newest',cursor:page.nextCursor,limit:10} as never) as Extract<PanelPageResult,{resource:'events'}>;
+    expect(last.items.map(event=>event.sequence)).toEqual([5,4,3,2,1]);expect(last.nextCursor).toBeNull();
+    const legacy=await h.execute('team.get',{teamId:team.id}) as PanelSnapshot;
+    expect(legacy.events.items.map(event=>event.sequence)).toEqual([1,2,3,4,5,6,7,8,9,10]);
+    await expectCode(h.execute('team.page',{teamId:team.id,version:snapshot.version,resource:'events',cursor:snapshot.events.nextCursor} as never),'conflict');
+  });
   it('U01.01 creates a draft bound to the trusted project, thread, and environment',async()=>{
     const h=harness();const created=await createTeam(h) as Team;
     expect(created).toMatchObject({id:'team-1',name:'Fox team',projectId:'project',originThreadId:'captain-thread',createdBy:'owner',environmentId:'environment',status:'draft',planVersion:1});

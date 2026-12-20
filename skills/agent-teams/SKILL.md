@@ -48,6 +48,10 @@ is not the complete list or history. It does not embed raw attempts, rounds,
 outbox records, or event history. `panel.getTask({teamId,taskId,version})` returns
 task details and the current `PanelVersion`.
 
+The panel requests `eventOrder: "newest"` for `team.get` and subsequent `events`
+pages; retain that option with the cursor to load older events. Existing API
+requests without the option keep their ascending event order.
+
 For a complete task/member/dependency/gate/decision view, fetch
 `panel.page(...)` until `nextCursor` is `null`. Events, attempts, outbox/proof
 data, and detail fields are lazy: load only when selected or when the user asks

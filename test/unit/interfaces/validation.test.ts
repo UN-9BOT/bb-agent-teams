@@ -3,6 +3,13 @@ import { MAX_RESPONSE_BYTES, parseCommand, safeJson } from '../../../src/interfa
 import { nextTaskPage, taskAcceptancePage } from '../../fixtures/panel-contract.js';
 
 describe('parseCommand', () => {
+  it('accepts newest event ordering only for event reads',()=>{
+    const snapshot={teamId:'team',eventOrder:'newest'};
+    const page={teamId:'team',version:nextTaskPage.version,resource:'events',eventOrder:'newest'};
+    expect(parseCommand({type:'team.get',input:snapshot})).toEqual({type:'team.get',input:snapshot});
+    expect(parseCommand({type:'team.page',input:page})).toEqual({type:'team.page',input:page});
+    expect(()=>parseCommand({type:'team.page',input:{...page,resource:'tasks'}})).toThrow();
+  });
   it('accepts a version-bound summary page request',()=>{
     expect(parseCommand({type:'team.page',input:nextTaskPage})).toEqual({type:'team.page',input:nextTaskPage});
   });

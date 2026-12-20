@@ -54,7 +54,7 @@ export function createPanelClient({call,subscribe,connection,openThread}:PanelCl
       return await invoke(call,'team.list',input) as unknown as Page<Team>;
     },
     async snapshot(teamId:string):Promise<PanelSnapshot> {
-      return await invoke(call,'team.get',{teamId}) as unknown as PanelSnapshot;
+      return await invoke(call,'team.get',{teamId,eventOrder:'newest'}) as unknown as PanelSnapshot;
     },
     async getTask(input:CommandInputs['task.get']):Promise<TaskPanelDetail> {
       return await invoke(call,'task.get',input) as unknown as TaskPanelDetail;

@@ -732,7 +732,7 @@ describe('lazy event cursor recovery', () => {
     let loadMore!: Promise<void>;
     act(() => { loadMore = result.current.loadMoreEvents(); });
     await waitFor(() => expect(client.pageRequests).toHaveLength(1));
-    expect(client.pageRequests[0].input).toMatchObject({ teamId: 'team', version: first.version, resource: 'events', cursor: 'opaque-event-cursor' });
+    expect(client.pageRequests[0].input).toMatchObject({ teamId: 'team', version: first.version, resource: 'events', eventOrder: 'newest', cursor: 'opaque-event-cursor' });
     await act(async () => {
       client.pageRequests[0].response.reject(Object.assign(new Error('snapshot changed'), { code: 'conflict', details: { reason: 'snapshot_changed' } }));
       await Promise.resolve();

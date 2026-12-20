@@ -40,11 +40,12 @@ const detailListFields:Partial<Record<PageResource,readonly string[]>>={
 };
 const listPageResources=new Set<PageResource>(['tasks','members','dependencies','gates','decisions','events','rounds','outbox','attempts']);
 const panelPage=z.object({
-  teamId:id,version:panelVersion,resource:z.enum(pageResources),cursor:text(PANEL_CURSOR_MAX_CHARS).optional(),
+  teamId:id,version:panelVersion,resource:z.enum(pageResources),cursor:text(PANEL_CURSOR_MAX_CHARS).optional(),eventOrder:z.literal('newest').optional(),
   limit:z.number().int().min(1).max(PANEL_PAGE_MAX_ITEMS).optional(),
   taskId:id.optional(),memberId:id.optional(),attemptId:id.optional(),decisionId:id.optional(),eventId:id.optional(),outboxId:id.optional(),roundId:id.optional(),
   field:text(64).optional(),
 }).strict().superRefine((request,context)=>{
+  if(request.eventOrder!==undefined&&request.resource!=='events')context.addIssue({code:'custom',path:['eventOrder'],message:'Event order is valid only for events'});
   const ownerField=pageOwnerField[request.resource];
   const values=request as unknown as Record<string,unknown>;
   if(ownerField&&values[ownerField]===undefined)context.addIssue({code:'custom',path:[ownerField],message:'Owner ID is required for this page resource'});
@@ -65,7 +66,7 @@ const panelPage=z.object({
 const schemas = {
   'team.create':z.object({requestKey:text(256),name:text(256),projectId:id,originThreadId:id,environmentId:id,limits:limits.optional(),notifications:notifications.optional()}).strict(),
   'team.list':z.object({projectId:id,archived:z.boolean().optional(),cursor:text(PANEL_CURSOR_MAX_CHARS).optional(),limit:z.number().int().min(1).max(100).optional()}).strict(),
-  'team.get':z.object({teamId:id}).strict(),
+  'team.get':z.object({teamId:id,eventOrder:z.literal('newest').optional()}).strict(),
   'team.page':panelPage,
   'team.start':mutation,'team.pause':mutation,'team.resume':mutation,'team.stop':mutation,'team.complete':mutation,'team.archive':mutation,
   'member.add':mutation.merge(memberDraft),

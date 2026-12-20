@@ -600,8 +600,8 @@ function panelScalarPage<R extends PanelPageResource>(resource:R,version:PanelVe
   return panelItemsPage(resource,version,context,[item],1,1,cursor,()=> '0');
 }
 
-function panelSnapshotPage<T,R extends PanelPageResource>(items:T[],resource:R,key:(item:T)=>string,actor:Actor,teamId:string,version:PanelVersion):{items:T[];total:number;nextCursor:string|null} {
-  const context=panelCursorContext(actor,teamId,version,resource);const selected=items.slice(0,PANEL_SNAPSHOT_PAGE_SIZE);const last=selected.at(-1);const nextCursor=items.length>selected.length&&last!==undefined?panelKeyCursor(context,key(last)):null;return {items:selected,total:items.length,nextCursor};
+function panelSnapshotPage<T,R extends PanelPageResource>(items:T[],resource:R,key:(item:T)=>string,actor:Actor,teamId:string,version:PanelVersion,field:string|null=null):{items:T[];total:number;nextCursor:string|null} {
+  const context=panelCursorContext(actor,teamId,version,resource,null,field);const selected=items.slice(0,PANEL_SNAPSHOT_PAGE_SIZE);const last=selected.at(-1);const nextCursor=items.length>selected.length&&last!==undefined?panelKeyCursor(context,key(last)):null;return {items:selected,total:items.length,nextCursor};
 }
 function panelCounts(state:PluginStateView,team:Team,tasks:Task[],members:Member[],attempts:Attempt[],events:TeamEvent[],decisions:Decision[],gates:ReviewGate[],rounds:ReviewRound[],outbox:Outbox[]):PanelCounts {
   return {members:members.length,tasks:tasks.length,dependencyEdges:tasks.reduce((count,task)=>count+task.dependencies.length,0),attempts:attempts.length,events:events.length,decisions:decisions.length,gates:gates.length,rounds:rounds.length,outbox:outbox.length,messages:state.messages.filter(message=>message.teamId===team.id).length};
@@ -618,22 +618,22 @@ function taskAttemptCount(state:PluginStateView,task:Task,memberId?:string):numb
 function taskPanelCounts(state:PluginStateView,task:Task,memberId?:string):TaskPanelCounts {
   const result=taskResultDetails(task.result);return {acceptance:task.acceptance.length,dependencies:task.dependencies.length,inputArtifacts:task.inputArtifacts.length,attempts:taskAttemptCount(state,task,memberId),waitReasonRelatedIds:taskWaitReasonIds(task).length,resultEvidence:result.evidence.length,resultChecks:result.checks.length,resultFindings:result.findings.length};
 }
-function panelSnapshot(state:PluginStateView,team:Team,actor:Actor):PanelSnapshot {
+function panelSnapshot(state:PluginStateView,team:Team,actor:Actor,eventOrder?:'newest'):PanelSnapshot {
   const tasks=state.tasks.filter(item=>item.teamId===team.id);const members=state.members.filter(item=>item.teamId===team.id);const attempts=state.attempts.filter(item=>item.teamId===team.id);const events=state.events.filter(item=>item.teamId===team.id);
   const decisions=state.decisions.filter(item=>item.teamId===team.id);const gates=state.gates.filter(item=>item.teamId===team.id);const rounds=state.rounds.filter(item=>item.teamId===team.id);const outbox=state.outbox.filter(item=>item.teamId===team.id);const dependencies=dependencySummaries(tasks);const version=panelVersion(state,team);
   const {planVersion,...teamSummary}=team;const taskItems=sortPanelItems(tasks.map(taskSummary),item=>item.id);const memberItems=sortPanelItems(members.map(memberSummary),item=>item.id);
   const dependencyItems=sortPanelItems(dependencies,dependencyPanelKey);const gateItems=sortPanelItems(gates.map(gate=>gateSummary(state,gate)),item=>item.id);
-  const decisionItems=sortPanelItems(decisions.map(decisionSummary),item=>item.id);const eventItems=events.map(eventSummary).sort((left,right)=>left.sequence-right.sequence);
+  const decisionItems=sortPanelItems(decisions.map(decisionSummary),item=>item.id);const eventItems=sortPanelItems(events.map(eventSummary),eventOrder==='newest'?newestEventPanelKey:eventPanelKey);
   const permissions={manage:actor.kind==='user'?actor.canManage:actor.kind==='captain'&&actor.threadId===team.originThreadId};
   const snapshot:PanelSnapshot={team:teamSummary,version,counts:panelCounts(state,team,tasks,members,attempts,events,decisions,gates,rounds,outbox),
     tasks:panelSnapshotPage(taskItems,'tasks',item=>item.id,actor,team.id,version),members:panelSnapshotPage(memberItems,'members',item=>item.id,actor,team.id,version),
     dependencyEdges:panelSnapshotPage(dependencyItems,'dependencies',dependencyPanelKey,actor,team.id,version),
     gates:panelSnapshotPage(gateItems,'gates',item=>item.id,actor,team.id,version),decisions:panelSnapshotPage(decisionItems,'decisions',item=>item.id,actor,team.id,version),
-    events:panelSnapshotPage(eventItems,'events',eventPanelKey,actor,team.id,version),permissions};
+    events:panelSnapshotPage(eventItems,'events',eventOrder==='newest'?newestEventPanelKey:eventPanelKey,actor,team.id,version,eventOrder??null),permissions};
   const bytes=Buffer.byteLength(JSON.stringify(snapshot),'utf8');if(bytes>PANEL_SNAPSHOT_MAX_BYTES)fail('limit','bounded panel snapshot exceeds its size target',{bytes,maxBytes:PANEL_SNAPSHOT_MAX_BYTES});return copy(snapshot);
 }
 function teamGet(state:PluginStateView,actor:Actor,input:CommandInputs['team.get']):PanelSnapshot {
-  const team=findTeam(state,input.teamId,actor);if(actor.kind==='worker')fail('forbidden','workers cannot read full team snapshots');requireRead(team,actor);return panelSnapshot(state,team,actor);
+  const team=findTeam(state,input.teamId,actor);if(actor.kind==='worker')fail('forbidden','workers cannot read full team snapshots');requireRead(team,actor);return panelSnapshot(state,team,actor,input.eventOrder);
 }
 function panelTask(state:PluginStateView,team:Team,taskId:string):Task {
   return requireEntity(state.tasks.find(item=>item.teamId===team.id&&item.id===taskId),'task not found');
@@ -658,6 +658,7 @@ function panelRound(state:PluginStateView,team:Team,roundId:string):ReviewRound 
 }
 function dependencyPanelKey(item:DependencyEdgeSummary):string {return item.taskId+':'+String(item.index).padStart(8,'0');}
 function eventPanelKey(item:TeamEventSummary):string {return String(item.sequence).padStart(16,'0');}
+function newestEventPanelKey(item:TeamEventSummary):string {return String(Number.MAX_SAFE_INTEGER-item.sequence).padStart(16,'0');}
 function attemptPanelKey(item:AttemptSummary):string {return String(item.number).padStart(8,'0')+':'+item.id;}
 function indexedPanelKey(item:unknown):string {if(item===null||typeof item!=='object'||!('index' in item)||typeof item.index!=='number')fail('invalid_state','panel detail item is missing its index');return String(item.index).padStart(8,'0');}
 function indexedValues<F extends string,T>(field:F,values:T[]):{field:F;index:number;value:T}[]{return values.map((value,index)=>({field,index,value}));}
@@ -785,7 +786,7 @@ function teamWorkflowPage(state:PluginStateView,actor:Actor,team:Team,version:Pa
   switch(input.resource){
     case 'gates':{const items=sortPanelItems(state.gates.filter(item=>item.teamId===team.id).map(gate=>gateSummary(state,gate)),item=>item.id);return panelListPage('gates',actor,team.id,version,items,input.cursor,input.limit,item=>item.id);}
     case 'decisions':{const items=sortPanelItems(state.decisions.filter(item=>item.teamId===team.id).map(decisionSummary),item=>item.id);return panelListPage('decisions',actor,team.id,version,items,input.cursor,input.limit,item=>item.id);}
-    case 'events':{const items=state.events.filter(item=>item.teamId===team.id).map(eventSummary).sort((left,right)=>left.sequence-right.sequence);return panelListPage('events',actor,team.id,version,items,input.cursor,input.limit,eventPanelKey);}
+    case 'events':{const key=input.eventOrder==='newest'?newestEventPanelKey:eventPanelKey;const items=sortPanelItems(state.events.filter(item=>item.teamId===team.id).map(eventSummary),key);return panelListPage('events',actor,team.id,version,items,input.cursor,input.limit,key,null,input.eventOrder??null);}
     default:return fail('unsupported','unsupported workflow summary page');
   }
 }
