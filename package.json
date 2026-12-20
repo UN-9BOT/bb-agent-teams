@@ -1,9 +1,10 @@
 {
   "name": "bb-agent-teams",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Durable agent teams for BB",
+  "keywords": ["bb-plugin", "agent-teams", "task-dependencies", "code-review"],
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=22",
@@ -11,7 +12,7 @@
   },
   "bb": {
     "name": "Agent Teams",
-    "description": "Durable teams, live DAG, independent review and recoverable delivery",
+    "description": "Coordinate agent teams, task dependencies and reviews in BB.",
     "branding": {
       "icon": "Users"
     },
@@ -21,11 +22,18 @@
       "skills"
     ]
   },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "secondaryCategories": ["tasks-and-workflows", "code-and-reviews"],
+    "screenshots": ["./screenshots/agent-teams.png"]
+  },
   "files": [
     "dist",
     "src",
     "skills",
-    "README.md"
+    "README.md",
+    "PLUGIN_OVERVIEW.md",
+    "screenshots"
   ],
   "scripts": {
     "test:unit": "vitest run",
