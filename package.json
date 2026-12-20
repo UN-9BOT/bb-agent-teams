@@ -1,0 +1,57 @@
+{
+  "name": "bb-agent-teams",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable agent teams for BB",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Agent Teams",
+    "description": "Durable teams, live DAG, independent review and recoverable delivery",
+    "branding": {
+      "icon": "Users"
+    },
+    "server": "./src/server.ts",
+    "app": "./src/app.tsx",
+    "skills": [
+      "skills"
+    ]
+  },
+  "files": [
+    "dist",
+    "src",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "test:unit": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/better-sqlite3": "7.6.13",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/user-event": "14.6.1",
+    "typescript": "6.0.2",
+    "vitest": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "29.1.1",
+    "esbuild": "0.27.4",
+    "better-sqlite3": "13.0.3"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.idea/worktrees/
+.idea/references/
+.idea/coverage/
+.idea/metrics/
+.agent-teams/
+*.tsbuildinfo
+/.idea
+/.vitest/json
